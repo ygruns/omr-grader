@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barkai Yeshiva Answer Sheet</title>
+    <style>
+        :root {
+            /* Default variables, these are updated by JS based on filename */
+            --col-count: 4; 
+            --row-count: 10;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .sheet-container {
+            background-color: white;
+            width: 210mm; /* A4 Width */
+            min-height: 297mm; /* A4 Height */
+            padding: 30px 40px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Header Section --- */
+        .header-wrapper {
+            display: flex;
+            align-items: flex-start;
+            gap: 25px;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .logo {
+            max-width: 150px; 
+            height: auto;
+        }
+
+        .header-details {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        h1 {
+            margin: 0 0 20px 0;
+            text-transform: uppercase;
+            font-size: 20px;
+            color: #333;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            flex: 1; 
+        }
+
+        .input-group label {
+            font-size: 11px;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .input-group input {
+            border: none;
+            border-bottom: 1px solid #333;
+            padding: 5px 0;
+            font-size: 14px;
+            background: transparent;
+            outline: none;
+        }
+
+        /* --- Dynamic Answer Grid Section --- */
+        .grid-wrapper {
+            display: grid;
+            /* DYNAMIC CSS VARIABLES HERE */
+            grid-template-columns: repeat(var(--col-count), 1fr);
+            grid-template-rows: repeat(var(--row-count), auto);
+            
+            grid-auto-flow: column; /* Fill down, then right */
+            gap: 10px 20px; /* Row Gap, Column Gap */
+            flex-grow: 1;
+        }
+
+        .question-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 0;
+        }
+
+        .q-number {
+            font-weight: bold;
+            width: 25px;
+            text-align: right;
+            margin-right: 5px;
+            font-size: 14px;
+        }
+
+        .options {
+            display: flex;
+            gap: 6px;
+        }
+
+        .bubble {
+            width: 22px;
+            height: 22px;
+            border: 1px solid #333;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* Print Settings */
+        @media print {
+            body {
+                background-color: white;
+                padding: 0;
+            }
+            .sheet-container {
+                box-shadow: none;
+                width: 100%;
+                margin: 0;
+                padding: 30px 40px;
+            }
+            .input-group input {
+                 border-bottom: 1px solid #000 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="sheet-container">
+    
+    <div class="header-wrapper">
+        <img src="BY-logo.png" alt="Barkai Yeshiva Logo" class="logo">
+        
+        <div class="header-details">
+            <h1 id="page-title">Multiple Choice Answer Sheet</h1>
+            
+            <div class="input-row">
+                <div class="input-group">
+                    <label for="fname">First Name</label>
+                    <input type="text" id="fname">
+                </div>
+                <div class="input-group">
+                    <label for="lname">Last Name</label>
+                    <input type="text" id="lname">
+                </div>
+                <div class="input-group">
+                    <label for="teacher">Teacher</label>
+                    <input type="text" id="teacher">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="grid-wrapper" id="answer-grid">
+        </div>
+
+</div>
+
+<script>
+    function generateGrid() {
+        const grid = document.getElementById('answer-grid');
+        const optionsList = ['A', 'B', 'C', 'D'];
+        
+        // 1. Get filename (decoded to handle spaces)
+        const path = decodeURIComponent(window.location.pathname);
+        const filename = path.substring(path.lastIndexOf('/') + 1);
+
+        // Default Config (Fallback)
+        let cols = 4;
+        let rows = 10;
+        let total = 40;
+
+        // 2. Parse Filename Logic
+        
+        // REGEX 1: Matches "4x10" -> Group 1 (Cols) x Group 2 (Rows)
+        // Looks for digits, then 'x', then digits
+        const dimensionMatch = filename.match(/(\d+)x(\d+)/i);
+        
+        // REGEX 2: Matches "60" -> Group 1 (Total)
+        // Looks for a number after 'sheet-' or just a number at the end
+        const totalMatch = filename.match(/[-_](\d+)\.html$/i) || filename.match(/^(\d+)\.html$/i);
+
+        if (dimensionMatch) {
+            cols = parseInt(dimensionMatch[1]);
+            rows = parseInt(dimensionMatch[2]);
+            total = cols * rows;
+            console.log(`Detected Dimensions: ${cols} Cols x ${rows} Rows`);
+        } 
+        else if (totalMatch) {
+            total = parseInt(totalMatch[1]);
+            cols = 3; // Default columns per your request
+            rows = Math.ceil(total / cols); // Calculate required rows
+            console.log(`Detected Total: ${total}. Defaulting to 3 cols, ${rows} rows.`);
+        } 
+        else {
+            console.log("No specific numbers detected in filename. Using default 4x10.");
+        }
+
+        // 3. Update CSS Variables
+        document.documentElement.style.setProperty('--col-count', cols);
+        document.documentElement.style.setProperty('--row-count', rows);
+
+        // 4. Build the HTML
+        for (let i = 1; i <= total; i++) {
+            const row = document.createElement('div');
+            row.className = 'question-row';
+
+            const num = document.createElement('div');
+            num.className = 'q-number';
+            num.innerText = i + '.';
+            row.appendChild(num);
+
+            const optContainer = document.createElement('div');
+            optContainer.className = 'options';
+
+            optionsList.forEach(opt => {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                bubble.innerText = opt;
+                optContainer.appendChild(bubble);
+            });
+
+            row.appendChild(optContainer);
+            grid.appendChild(row);
+        }
+    }
+
+    // Run on load
+    generateGrid();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+
+# Generated output (answer sheets, exports)
+*.html
+*.pdf
+*.csv
+
+# OS
+.DS_Store
+Thumbs.db
